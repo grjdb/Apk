@@ -1,0 +1,9 @@
+{
+  "appId": "com.scanner.app",
+  "appName": "سكانر",
+  "webDir": "www",
+  "server": {
+    "url": "https://grjdb.github.io/Apk/",
+    "allowNavigation": ["grjdb.github.io"]
+  }
+}
