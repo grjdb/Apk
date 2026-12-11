@@ -1,10 +1,32 @@
-name: Build APK
+name: Build
 on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 jobs:
-  build:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp "$(ls -v index*.html | tail -1)" _site/index.html
+          cp "$(ls -v sw*.js | tail -1)" _site/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,12 +37,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: mkdir -p www && cp "index (12).html" www/index.html
+      - name: Prepare config and placeholder page
+        run: |
+          f="$(ls -v capacitor.config*.json | tail -1)"
+          [ "$f" = "capacitor.config.json" ] || cp "$f" capacitor.config.json
+          mkdir -p www
+          echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#1c1c1e;color:#fff;font-family:sans-serif;text-align:center;padding:40px">تعذّر تحميل التطبيق. تأكد من الإنترنت ثم أعد فتحه.</body>' > www/index.html
       - run: npm install
       - run: npx cap add android
-      - name: Add camera permission
+      - name: Add permissions
         run: |
-          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <application#' android/app/src/main/AndroidManifest.xml
       - run: npx cap sync android
       - name: Build debug APK
         run: |
